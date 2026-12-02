@@ -1,4 +1,6 @@
 package com.calanai.chat
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -121,6 +123,8 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private val scope = MainScope()
+
     private fun sendMessage() {
         val prompt = input.text.toString().trim()
         if (prompt.isEmpty() || busy) return
@@ -128,36 +132,35 @@ class MainActivity : Activity() {
         if (key.isBlank()) { apiKeyDialog(); return }
         input.setText("")
         addBubble(prompt, true)
-        history.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt))))
-        busy = true; send.isEnabled = false; status.text = "CALAN AI sedang mengetik..."
-        thread {
+        busy = true
+        send.isEnabled = false
+        status.text = "CALAN AI sedang mengetik..."
+        val past = (0 until history.length()).map { i ->
+            val o = history.getJSONObject(i)
+            GeminiClient.Message(o.getString("role"),
+                o.getJSONArray("parts").getJSONObject(0).optString("text"))
+        }
+        scope.launch {
             try {
-                val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=$key")
-                val conn = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"; connectTimeout = 20000; readTimeout = 60000
-                    doOutput = true; setRequestProperty("Content-Type", "application/json")
+                val reply = GeminiClient(key).send(past, prompt)
+                history.put(JSONObject().put("role", "user")
+                    .put("parts", JSONArray().put(JSONObject().put("text", prompt))))
+                history.put(JSONObject().put("role", "model")
+                    .put("parts", JSONArray().put(JSONObject().put("text", reply))))
+                addBubble(reply, false)
+                status.text = "Siap membantu"
+            } catch (e: GeminiClient.GeminiException) {
+                val msg = when (e.code) {
+                    400, 401, 403 -> "API Key tidak valid. Cek lagi lewat menu ⋮."
+                    429 -> "Kuota Gemini habis sementara. Coba lagi sebentar lagi."
+                    500, 503 -> "Server Gemini sedang sibuk. Coba lagi beberapa saat."
+                    else -> e.message ?: "Terjadi kendala."
                 }
-                val body = JSONObject().put("contents", history).toString()
-                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val response = stream.bufferedReader().use { it.readText() }
-                if (code !in 200..299) throw Exception(parseError(response, code))
-                val json = JSONObject(response)
-                val text = json.getJSONArray("candidates").getJSONObject(0)
-                    .getJSONObject("content").getJSONArray("parts").getJSONObject(0).optString("text", "Tidak ada teks balasan.")
-                history.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", text))))
-                runOnUiThread { addBubble(text, false); status.text = "Siap membantu" }
-                conn.disconnect()
-            } catch (e: Exception) {
-                // Remove the last user turn if the request failed, so it can be retried.
-                if (history.length() > 0) history.remove(history.length() - 1)
-                runOnUiThread {
-                    addBubble("Maaf, terjadi kendala: ${e.message ?: "koneksi gagal"}. Periksa internet, API Key, dan kuota Gemini.", false)
-                    status.text = "Gagal menghubungi Gemini"
-                }
+                addBubble("Maaf, $msg", false)
+                status.text = "Gagal menghubungi Gemini"
             } finally {
-                runOnUiThread { busy = false; send.isEnabled = true }
+                busy = false
+                send.isEnabled = true
             }
         }
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(input.windowToken, 0)
