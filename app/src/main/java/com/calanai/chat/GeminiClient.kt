@@ -20,7 +20,7 @@ class GeminiClient(private val apiKey: String) {
     class GeminiException(message: String, val code: Int = 0) : Exception(message)
 
     /** Urutan model: kalau yang pertama sibuk/kena limit, pindah ke berikutnya. */
-    var models: List<String> = listOf("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+    var models: List<String> = ModelFetcher.current()
 
     var systemInstruction: String =
         "Kamu adalah CALAN AI, asisten AI yang ramah. Jawab dalam bahasa Indonesia yang jelas dan ringkas."

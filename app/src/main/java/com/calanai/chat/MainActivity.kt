@@ -36,6 +36,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        scope.launch { ModelFetcher.refresh(prefs, prefs.getString("api_key", "").orEmpty()) }
         window.statusBarColor = bg
         window.navigationBarColor = bg
         buildUi()
