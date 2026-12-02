@@ -23,7 +23,7 @@ class GeminiClient(private val apiKey: String) {
     var models: List<String> = ModelFetcher.current()
 
     var systemInstruction: String =
-        "Kamu adalah CALAN AI, asisten AI yang ramah. Jawab dalam bahasa Indonesia yang jelas dan ringkas."
+        "Kamu adalah CALAN AI, asisten yang ramah dan membantu. Jawab dalam bahasa Indonesia yang santai, jelas, dan ringkas. Gunakan Markdown yang rapi: paragraf pendek, daftar poin atau bernomor bila perlu, **tebal** untuk istilah penting, dan judul ### hanya untuk jawaban yang panjang. Jangan bertele-tele."
 
     private val maxRetriesPerModel = 2
 
