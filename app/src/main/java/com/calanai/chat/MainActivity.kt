@@ -1,4 +1,5 @@
 package com.calanai.chat
+import android.widget.FrameLayout
 import android.graphics.Typeface
 import android.view.View
 import android.widget.ScrollView
@@ -14,10 +15,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
 import android.content.Intent
