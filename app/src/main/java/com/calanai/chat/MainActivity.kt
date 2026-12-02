@@ -1,12 +1,4 @@
 package com.calanai.chat
-import android.graphics.Typeface
-import android.view.View
-import android.widget.ScrollView
-import io.noties.markwon.Markwon
-import io.noties.markwon.AbstractMarkwonPlugin
-import io.noties.markwon.core.MarkwonTheme
-import io.noties.markwon.ext.tables.TablePlugin
-import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -179,60 +171,20 @@ class MainActivity : Activity() {
         return try { JSONObject(body).getJSONObject("error").optString("message", "HTTP $code") } catch (_: Exception) { "HTTP $code" }
     }
 
-    private val markwon by lazy {
-        Markwon.builder(this)
-            .usePlugin(TablePlugin.create(this))
-            .usePlugin(StrikethroughPlugin.create())
-            .usePlugin(object : AbstractMarkwonPlugin() {
-                override fun configureTheme(builder: MarkwonTheme.Builder) {
-                    builder
-                        .codeTextColor(0xFFE6E6F0.toInt())
-                        .codeBlockTextColor(0xFFE6E6F0.toInt())
-                        .codeBackgroundColor(0xFF0B0E17.toInt())
-                        .codeBlockBackgroundColor(0xFF0B0E17.toInt())
-                        .headingBreakHeight(0)
-                        .linkColor(accent)
-                        .blockQuoteColor(accent)
-                }
-            })
-            .build()
-    }
-
     private fun addBubble(text: String, user: Boolean) {
         val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
             gravity = if (user) Gravity.END else Gravity.START
-            setPadding(0, dp(6), 0, dp(6))
-        }
-        if (!user) {
-            row.addView(TextView(this).apply {
-                this.text = "✦ CALAN AI"
-                textSize = 12f
-                setTextColor(accent)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(6), 0, 0, dp(4))
-            })
+            setPadding(0, dp(7), 0, dp(7))
         }
         val bubble = TextView(this).apply {
-            textSize = 15f
-            setTextColor(white)
-            setLineSpacing(dp(3).toFloat(), 1f)
-            setTextIsSelectable(true)
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            maxWidth = (resources.displayMetrics.widthPixels * .82f).toInt()
-            background = GradientDrawable().apply {
-                setColor(if (user) accent else panel)
-                val r = dp(18).toFloat()
-                val s = dp(4).toFloat()
-                cornerRadii = if (user) floatArrayOf(r, r, s, s, r, r, r, r)
-                              else floatArrayOf(s, s, r, r, r, r, r, r)
-            }
+            this.text = text; textSize = 15f; setTextColor(white)
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = rounded(if (user) accent else panel, 18)
         }
-        if (user) bubble.text = text else markwon.setMarkdown(bubble, text.trim())
-        row.addView(bubble, LinearLayout.LayoutParams(-2, -2))
+        val params = LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * .82f).toInt(), -2)
+        row.addView(bubble, params)
         messages.addView(row)
-        (messages.parent as? ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } }
     }
 
     private fun rounded(color: Int, radius: Int): GradientDrawable =
