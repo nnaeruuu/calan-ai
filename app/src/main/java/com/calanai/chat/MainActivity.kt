@@ -22,10 +22,10 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(13, 17, 28)
-    private val panel = Color.rgb(25, 31, 47)
-    private val accent = Color.rgb(119, 91, 255)
-    private val white = Color.rgb(239, 242, 250)
+    private val bg = Color.rgb(255, 228, 240)
+    private val panel = Color.rgb(255, 255, 255)
+    private val accent = Color.rgb(255, 105, 180)
+    private val white = Color.rgb(90, 30, 70)
     private lateinit var messages: LinearLayout
     private lateinit var input: EditText
     private lateinit var send: Button
@@ -50,7 +50,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(10))
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -60,7 +60,7 @@ class MainActivity : Activity() {
         brand.addView(TextView(this).apply {
             text = "CALAN AI"; textSize = 23f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white)
         })
-        status = TextView(this).apply { text = "Asisten AI pribadi"; textSize = 12f; setTextColor(Color.LTGRAY) }
+        status = TextView(this).apply { text = "Asisten AI pribadi"; textSize = 12f; setTextColor(Color.rgb(176, 80, 130)) }
         brand.addView(status)
         header.addView(brand)
         val menu = Button(this).apply {
@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         }
         header.addView(menu, LinearLayout.LayoutParams(dp(48), dp(44)))
         root.addView(header)
-        val divider = View(this).apply { setBackgroundColor(Color.rgb(43, 49, 66)) }
+        val divider = View(this).apply { setBackgroundColor(Color.rgb(255, 170, 208)) }
         root.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
         messages = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
@@ -96,7 +96,7 @@ class MainActivity : Activity() {
         val bp = LinearLayout.LayoutParams(dp(54), dp(52)); bp.leftMargin = dp(8)
         bottom.addView(send, bp)
         root.addView(bottom)
-        setContentView(root)
+        setContentView(FrameLayout(this).apply { addView(DoodleView(this@MainActivity), FrameLayout.LayoutParams(-1, -1)); addView(root, FrameLayout.LayoutParams(-1, -1)) })
     }
 
     private fun showMenu() {
