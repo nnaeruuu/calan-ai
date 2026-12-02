@@ -20,7 +20,7 @@ class GeminiClient(private val apiKey: String) {
     class GeminiException(message: String, val code: Int = 0) : Exception(message)
 
     /** Urutan model: kalau yang pertama sibuk/kena limit, pindah ke berikutnya. */
-    var models: List<String> = listOf("llama-3.3-70b-versatile", "llama-3.1-8b-instant")
+    var models: List<String> = listOf("llama-3.1-8b-instant")
 
     var systemInstruction: String =
         "Kamu adalah CALAN AI, asisten AI yang ramah. Jawab dalam bahasa Indonesia yang jelas dan ringkas."
