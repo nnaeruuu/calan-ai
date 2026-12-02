@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             when (which) {
                 0 -> apiKeyDialog()
                 1 -> { history.length().let { while (history.length() > 0) history.remove(0) }; messages.removeAllViews(); addBubble("Chat baru dimulai. Ada yang ingin kamu tanyakan?", false) }
-                2 -> AlertDialog.Builder(this).setMessage("CALAN AI 1.0\nAsisten AI menggunakan Gemini API.").setPositiveButton("OK", null).show()
+                2 -> AlertDialog.Builder(this).setMessage("CALAN AI 1.0\nAsisten AI menggunakan Groq API.").setPositiveButton("OK", null).show()
             }
         }.show()
     }
@@ -114,7 +114,7 @@ class MainActivity : Activity() {
             hint = "Tempel Groq API Key"; setText(prefs.getString("api_key", "")); inputType = 129
         }
         val wrap = LinearLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(field) }
-        AlertDialog.Builder(this).setTitle("Groq API Key").setMessage("Buat kunci di Google AI Studio, lalu tempel di sini. Kunci disimpan di perangkat ini.").setView(wrap)
+        AlertDialog.Builder(this).setTitle("Groq API Key").setMessage("Buat kunci di console.groq.com, lalu tempel di sini. Kunci disimpan di perangkat ini.").setView(wrap)
             .setPositiveButton("Simpan") { _, _ ->
                 prefs.edit().putString("api_key", field.text.toString().trim()).apply()
                 status.text = if (field.text.isNotBlank()) "API Key tersimpan di perangkat" else "API Key belum diatur"
