@@ -1,9 +1,15 @@
 package com.calanai.chat
-import android.animation.ValueAnimator
-import android.view.animation.LinearInterpolator
+import kotlinx.coroutines.Job
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import android.animation.ValueAnimator
+import android.view.animation.LinearInterpolator
 import android.graphics.Typeface
 import android.view.View
 import android.widget.ScrollView
@@ -22,7 +28,6 @@ import android.os.Bundle
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.inputmethod.InputMethodManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -53,6 +58,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = bg
         buildUi()
         addBubble("Halo! Aku CALAN AI. Ada yang bisa kubantu hari ini?", false)
+        restoreChat()
         if (prefs.getString("api_key", "").isNullOrBlank()) {
             status.text = "Atur Groq API Key melalui menu ⋮"
         } else status.text = "Siap membantu"
@@ -113,10 +119,11 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
         val items = arrayOf("Atur Groq API Key", "Chat baru", "Tentang CALAN AI")
-        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items) { _, which ->
+        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items + "Riwayat chat") { _, which ->
             when (which) {
                 0 -> apiKeyDialog()
-                1 -> { history.length().let { while (history.length() > 0) history.remove(0) }; messages.removeAllViews(); addBubble("Chat baru dimulai. Ada yang ingin kamu tanyakan?", false) }
+                1 -> newChat()
+                3 -> showHistory()
                 2 -> AlertDialog.Builder(this).setMessage("CALAN AI 1.0\nAsisten AI menggunakan Groq API.").setPositiveButton("OK", null).show()
             }
         }.show()
@@ -141,43 +148,48 @@ class MainActivity : Activity() {
     private fun sendMessage() {
         val prompt = input.text.toString().trim()
         if (prompt.isEmpty() || busy) return
+        if (prefs.getString("api_key", "").orEmpty().isBlank()) { apiKeyDialog(); return }
+        input.setText("")
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(input.windowToken, 0)
+        ask(prompt, true)
+    }
+
+    private fun ask(prompt: String, showUser: Boolean) {
         val key = prefs.getString("api_key", "").orEmpty()
         if (key.isBlank()) { apiKeyDialog(); return }
-        input.setText("")
-        addBubble(prompt, true)
-        showTyping()
+        if (showUser) addBubble(prompt, true)
+        lastPrompt = prompt
         busy = true
         send.isEnabled = false
         status.text = "CALAN AI sedang mengetik..."
+        showTyping()
         val past = (0 until history.length()).map { i ->
             val o = history.getJSONObject(i)
-            GeminiClient.Message(o.getString("role"),
-                o.getJSONArray("parts").getJSONObject(0).optString("text"))
+            GeminiClient.Message(o.getString("role"), partText(o))
         }
-        scope.launch {
+        currentJob = scope.launch {
             try {
                 val reply = GeminiClient(key).send(past, prompt)
                 history.put(JSONObject().put("role", "user")
                     .put("parts", JSONArray().put(JSONObject().put("text", prompt))))
                 history.put(JSONObject().put("role", "model")
                     .put("parts", JSONArray().put(JSONObject().put("text", reply))))
+                saveCurrent()
                 addBubble(reply, false)
+                attachRetry(true)
                 status.text = "Siap membantu"
             } catch (e: GeminiClient.GeminiException) {
-                val msg = when (e.code) {
-                    400, 401, 403 -> "API Key tidak valid. Cek lagi lewat menu ⋮."
-                    429 -> "Kuota Gemini habis sementara. Coba lagi sebentar lagi."
-                    500, 503 -> "Server Gemini sedang sibuk. Coba lagi beberapa saat."
-                    else -> e.message ?: "Terjadi kendala."
-                }
-                addBubble("Maaf, $msg", false)
+                addBubble("Maaf, ${e.message ?: "terjadi kendala."}", false)
+                attachRetry(false)
                 status.text = "Gagal menghubungi Groq"
             } finally {
-                busy = false
-                send.isEnabled = true
+                if (currentJob === coroutineContext[Job]) {
+                    busy = false
+                    send.isEnabled = true
+                    currentJob = null
+                }
             }
         }
-        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(input.windowToken, 0)
     }
 
     private fun parseError(body: String, code: Int): String {
@@ -206,6 +218,12 @@ class MainActivity : Activity() {
 
     private var typingRow: View? = null
     private var typingAnim: ValueAnimator? = null
+    private var currentJob: Job? = null
+    private var lastAiRow: View? = null
+    private var lastActions: LinearLayout? = null
+    private var retryView: View? = null
+    private var lastPrompt = ""
+    private var lastOk = false
 
     private fun aiLabel() = TextView(this).apply {
         text = "✦ CALAN AI"
@@ -227,6 +245,15 @@ class MainActivity : Activity() {
         (messages.parent as? ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } }
     }
 
+    private fun actionText(label: String, onClick: () -> Unit) = TextView(this).apply {
+        text = label
+        textSize = 12f
+        setTextColor(accent)
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(8), dp(6), dp(10), dp(2))
+        setOnClickListener { onClick() }
+    }
+
     private fun showTyping() {
         hideTypingNow()
         val row = LinearLayout(this).apply {
@@ -235,6 +262,10 @@ class MainActivity : Activity() {
             setPadding(0, dp(6), 0, dp(6))
         }
         row.addView(aiLabel())
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val dots = TextView(this).apply {
             textSize = 16f
             setTextColor(accent)
@@ -242,7 +273,9 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(12), dp(18), dp(12))
             background = bubbleBg(false)
         }
-        row.addView(dots, LinearLayout.LayoutParams(-2, -2))
+        line.addView(dots, LinearLayout.LayoutParams(-2, -2))
+        line.addView(actionText("■ Stop") { stopAnswer() })
+        row.addView(line)
         messages.addView(row)
         typingRow = row
         val frames = arrayOf("●  ○  ○", "○  ●  ○", "○  ○  ●")
@@ -284,22 +317,171 @@ class MainActivity : Activity() {
         }
         if (user) bubble.text = raw else markwon.setMarkdown(bubble, raw.trim())
         row.addView(bubble, LinearLayout.LayoutParams(-2, -2))
-        if (!user && raw.length > 60) {
-            row.addView(TextView(this).apply {
-                this.text = "⧉ Salin"
-                textSize = 12f
-                setTextColor(accent)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(8), dp(6), dp(8), dp(2))
-                setOnClickListener {
+        if (!user) {
+            retryView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+            retryView = null
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            if (raw.length > 60) {
+                actions.addView(actionText("⧉ Salin") {
                     (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager)
                         .setPrimaryClip(ClipData.newPlainText("CALAN AI", raw))
                     Toast.makeText(this@MainActivity, "Jawaban disalin", Toast.LENGTH_SHORT).show()
-                }
-            })
+                })
+            }
+            row.addView(actions)
+            lastAiRow = row
+            lastActions = actions
         }
         messages.addView(row)
         scrollDown()
+    }
+
+    private fun attachRetry(ok: Boolean) {
+        lastOk = ok
+        retryView?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        val v = actionText("↻ Ulangi") { regenerate() }
+        lastActions?.addView(v)
+        retryView = v
+    }
+
+    private fun cancelRunning() {
+        val job = currentJob ?: return
+        currentJob = null
+        job.cancel()
+        busy = false
+        send.isEnabled = true
+        hideTypingNow()
+    }
+
+    private fun stopAnswer() {
+        if (currentJob == null) return
+        cancelRunning()
+        addBubble("⏹ Jawaban dihentikan.", false)
+        attachRetry(false)
+        status.text = "Dihentikan"
+    }
+
+    private fun regenerate() {
+        if (busy || lastPrompt.isEmpty()) return
+        if (lastOk && history.length() >= 2) {
+            history.remove(history.length() - 1)
+            history.remove(history.length() - 1)
+            saveCurrent()
+        }
+        lastAiRow?.let { messages.removeView(it) }
+        lastAiRow = null
+        lastActions = null
+        retryView = null
+        ask(lastPrompt, false)
+    }
+
+    private fun partText(o: JSONObject): String =
+        o.getJSONArray("parts").getJSONObject(0).optString("text")
+
+    private fun saveCurrent() {
+        prefs.edit().putString("chat_current", history.toString()).apply()
+    }
+
+    private fun loadArchive(): JSONArray =
+        try { JSONArray(prefs.getString("chat_archive", "[]")) } catch (e: Exception) { JSONArray() }
+
+    private fun clearHistory() {
+        while (history.length() > 0) history.remove(0)
+    }
+
+    private fun archiveCurrent() {
+        if (history.length() == 0) return
+        var title = "Chat"
+        for (i in 0 until history.length()) {
+            val o = history.getJSONObject(i)
+            if (o.getString("role") == "user") { title = partText(o); break }
+        }
+        title = title.replace("\n", " ")
+        if (title.length > 40) title = title.take(40) + "…"
+        val item = JSONObject().put("title", title)
+            .put("time", System.currentTimeMillis())
+            .put("data", history.toString())
+        val old = loadArchive()
+        val arr = JSONArray().put(item)
+        for (i in 0 until minOf(old.length(), 19)) arr.put(old.get(i))
+        prefs.edit().putString("chat_archive", arr.toString()).apply()
+    }
+
+    private fun renderChat() {
+        hideTypingNow()
+        messages.removeAllViews()
+        lastAiRow = null
+        lastActions = null
+        retryView = null
+        lastPrompt = ""
+        if (history.length() == 0) {
+            addBubble("Halo! Aku CALAN AI. Ada yang bisa kubantu hari ini?", false)
+            return
+        }
+        for (i in 0 until history.length()) {
+            val o = history.getJSONObject(i)
+            val isUser = o.getString("role") == "user"
+            val t = partText(o)
+            addBubble(t, isUser)
+            if (isUser) lastPrompt = t
+        }
+        if (history.getJSONObject(history.length() - 1).getString("role") != "user") attachRetry(true)
+    }
+
+    private fun restoreChat() {
+        val saved = prefs.getString("chat_current", null) ?: return
+        try {
+            val arr = JSONArray(saved)
+            if (arr.length() == 0) return
+            clearHistory()
+            for (i in 0 until arr.length()) history.put(arr.get(i))
+            renderChat()
+        } catch (e: Exception) { }
+    }
+
+    private fun newChat() {
+        cancelRunning()
+        archiveCurrent()
+        clearHistory()
+        saveCurrent()
+        renderChat()
+        status.text = "Chat baru dimulai"
+    }
+
+    private fun showHistory() {
+        val arr = loadArchive()
+        if (arr.length() == 0) {
+            Toast.makeText(this, "Belum ada riwayat chat", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale("id"))
+        val titles = Array(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            o.optString("title") + "\n" + fmt.format(Date(o.optLong("time")))
+        }
+        AlertDialog.Builder(this).setTitle("Riwayat chat")
+            .setItems(titles) { _, i -> openArchived(i) }
+            .setNeutralButton("Hapus semua") { _, _ ->
+                prefs.edit().remove("chat_archive").apply()
+                Toast.makeText(this, "Riwayat dihapus", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
+    }
+
+    private fun openArchived(index: Int) {
+        cancelRunning()
+        val arr = loadArchive()
+        val data = JSONArray(arr.getJSONObject(index).getString("data"))
+        val rest = JSONArray()
+        for (k in 0 until arr.length()) if (k != index) rest.put(arr.get(k))
+        prefs.edit().putString("chat_archive", rest.toString()).apply()
+        archiveCurrent()
+        clearHistory()
+        for (k in 0 until data.length()) history.put(data.get(k))
+        saveCurrent()
+        renderChat()
+        status.text = "Chat dibuka dari riwayat"
     }
 
     private fun rounded(color: Int, radius: Int): GradientDrawable =
