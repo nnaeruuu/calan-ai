@@ -120,7 +120,7 @@ class MainActivity : Activity() {
                 prefs.edit().putString("api_key", field.text.toString().trim()).apply()
                 status.text = if (field.text.isNotBlank()) "API Key tersimpan di perangkat" else "API Key belum diatur"
             }.setNegativeButton("Batal", null)
-            .setNeutralButton("Buka AI Studio") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey"))) }
+            .setNeutralButton("Buka Groq Console") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys"))) }
             .show()
     }
 
