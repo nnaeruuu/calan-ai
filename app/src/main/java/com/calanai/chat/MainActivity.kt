@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         buildUi()
         addBubble("Halo! Aku CALAN AI. Ada yang bisa kubantu hari ini?", false)
         if (prefs.getString("api_key", "").isNullOrBlank()) {
-            status.text = "Atur Gemini API Key melalui menu ⋮"
+            status.text = "Atur Groq API Key melalui menu ⋮"
         } else status.text = "Siap membantu"
     }
 
@@ -99,7 +99,7 @@ class MainActivity : Activity() {
     }
 
     private fun showMenu() {
-        val items = arrayOf("Atur Gemini API Key", "Chat baru", "Tentang CALAN AI")
+        val items = arrayOf("Atur Groq API Key", "Chat baru", "Tentang CALAN AI")
         AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items) { _, which ->
             when (which) {
                 0 -> apiKeyDialog()
@@ -111,10 +111,10 @@ class MainActivity : Activity() {
 
     private fun apiKeyDialog() {
         val field = EditText(this).apply {
-            hint = "Tempel Gemini API Key"; setText(prefs.getString("api_key", "")); inputType = 129
+            hint = "Tempel Groq API Key"; setText(prefs.getString("api_key", "")); inputType = 129
         }
         val wrap = LinearLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(field) }
-        AlertDialog.Builder(this).setTitle("Gemini API Key").setMessage("Buat kunci di Google AI Studio, lalu tempel di sini. Kunci disimpan di perangkat ini.").setView(wrap)
+        AlertDialog.Builder(this).setTitle("Groq API Key").setMessage("Buat kunci di Google AI Studio, lalu tempel di sini. Kunci disimpan di perangkat ini.").setView(wrap)
             .setPositiveButton("Simpan") { _, _ ->
                 prefs.edit().putString("api_key", field.text.toString().trim()).apply()
                 status.text = if (field.text.isNotBlank()) "API Key tersimpan di perangkat" else "API Key belum diatur"
@@ -157,7 +157,7 @@ class MainActivity : Activity() {
                     else -> e.message ?: "Terjadi kendala."
                 }
                 addBubble("Maaf, $msg", false)
-                status.text = "Gagal menghubungi Gemini"
+                status.text = "Gagal menghubungi Groq"
             } finally {
                 busy = false
                 send.isEnabled = true
