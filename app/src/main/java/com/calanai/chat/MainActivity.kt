@@ -1,8 +1,13 @@
 package com.calanai.chat
-import android.widget.FrameLayout
+import android.animation.ValueAnimator
+import android.view.animation.LinearInterpolator
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import android.graphics.Typeface
 import android.view.View
 import android.widget.ScrollView
+import android.widget.FrameLayout
 import io.noties.markwon.Markwon
 import io.noties.markwon.AbstractMarkwonPlugin
 import io.noties.markwon.core.MarkwonTheme
@@ -140,6 +145,7 @@ class MainActivity : Activity() {
         if (key.isBlank()) { apiKeyDialog(); return }
         input.setText("")
         addBubble(prompt, true)
+        showTyping()
         busy = true
         send.isEnabled = false
         status.text = "CALAN AI sedang mengetik..."
@@ -192,26 +198,80 @@ class MainActivity : Activity() {
                         .headingBreakHeight(0)
                         .linkColor(accent)
                         .blockQuoteColor(accent)
+                        .listItemColor(accent)
                 }
             })
             .build()
     }
 
+    private var typingRow: View? = null
+    private var typingAnim: ValueAnimator? = null
+
+    private fun aiLabel() = TextView(this).apply {
+        text = "✦ CALAN AI"
+        textSize = 12f
+        setTextColor(accent)
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(6), 0, 0, dp(4))
+    }
+
+    private fun bubbleBg(user: Boolean) = GradientDrawable().apply {
+        setColor(if (user) accent else panel)
+        val r = dp(18).toFloat()
+        val s = dp(4).toFloat()
+        cornerRadii = if (user) floatArrayOf(r, r, s, s, r, r, r, r)
+                      else floatArrayOf(s, s, r, r, r, r, r, r)
+    }
+
+    private fun scrollDown() {
+        (messages.parent as? ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } }
+    }
+
+    private fun showTyping() {
+        hideTypingNow()
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.START
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        row.addView(aiLabel())
+        val dots = TextView(this).apply {
+            textSize = 16f
+            setTextColor(accent)
+            text = "●  ○  ○"
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            background = bubbleBg(false)
+        }
+        row.addView(dots, LinearLayout.LayoutParams(-2, -2))
+        messages.addView(row)
+        typingRow = row
+        val frames = arrayOf("●  ○  ○", "○  ●  ○", "○  ○  ●")
+        typingAnim = ValueAnimator.ofInt(0, 3).apply {
+            duration = 900
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            addUpdateListener { dots.text = frames[(it.animatedValue as Int) % 3] }
+            start()
+        }
+        scrollDown()
+    }
+
+    private fun hideTypingNow() {
+        typingAnim?.cancel()
+        typingAnim = null
+        typingRow?.let { messages.removeView(it) }
+        typingRow = null
+    }
+
     private fun addBubble(text: String, user: Boolean) {
+        if (!user) hideTypingNow()
+        val raw = text
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = if (user) Gravity.END else Gravity.START
             setPadding(0, dp(6), 0, dp(6))
         }
-        if (!user) {
-            row.addView(TextView(this).apply {
-                this.text = "✦ CALAN AI"
-                textSize = 12f
-                setTextColor(accent)
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(dp(6), 0, 0, dp(4))
-            })
-        }
+        if (!user) row.addView(aiLabel())
         val bubble = TextView(this).apply {
             textSize = 15f
             setTextColor(white)
@@ -220,18 +280,26 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             maxWidth = (resources.displayMetrics.widthPixels * .82f).toInt()
-            background = GradientDrawable().apply {
-                setColor(if (user) accent else panel)
-                val r = dp(18).toFloat()
-                val s = dp(4).toFloat()
-                cornerRadii = if (user) floatArrayOf(r, r, s, s, r, r, r, r)
-                              else floatArrayOf(s, s, r, r, r, r, r, r)
-            }
+            background = bubbleBg(user)
         }
-        if (user) bubble.text = text else markwon.setMarkdown(bubble, text.trim())
+        if (user) bubble.text = raw else markwon.setMarkdown(bubble, raw.trim())
         row.addView(bubble, LinearLayout.LayoutParams(-2, -2))
+        if (!user && raw.length > 60) {
+            row.addView(TextView(this).apply {
+                this.text = "⧉ Salin"
+                textSize = 12f
+                setTextColor(accent)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(dp(8), dp(6), dp(8), dp(2))
+                setOnClickListener {
+                    (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager)
+                        .setPrimaryClip(ClipData.newPlainText("CALAN AI", raw))
+                    Toast.makeText(this@MainActivity, "Jawaban disalin", Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
         messages.addView(row)
-        (messages.parent as? ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } }
+        scrollDown()
     }
 
     private fun rounded(color: Int, radius: Int): GradientDrawable =

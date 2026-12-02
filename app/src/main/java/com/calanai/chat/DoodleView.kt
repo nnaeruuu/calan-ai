@@ -41,7 +41,8 @@ class DoodleView(context: Context) : View(context) {
                 val jx = x + (rnd.nextFloat() - 0.5f) * step * 0.4f
                 val jy = y + (rnd.nextFloat() - 0.5f) * step * 0.4f
                 val s = (10 + rnd.nextInt(8)) * d
-                when (rnd.nextInt(4)) {
+                val kind = rnd.nextInt(4)
+                if (jy > 125f * d && jy < height - 95f * d) when (kind) {
                     0 -> heart(c, jx, jy, s)
                     1 -> star(c, jx, jy, s)
                     2 -> sparkle(c, jx, jy, s)

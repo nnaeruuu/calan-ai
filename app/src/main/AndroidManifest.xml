@@ -2,8 +2,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:icon="@drawable/ic_calan"
+        android:roundIcon="@drawable/ic_calan"
         android:label="CALAN AI"
         android:usesCleartextTraffic="false"
         android:allowBackup="false">
