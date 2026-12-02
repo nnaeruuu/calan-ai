@@ -1,13 +1,17 @@
 package com.calanai.chat
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import java.util.Locale
+import android.widget.Toast
 import kotlinx.coroutines.Job
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.widget.Toast
 import android.animation.ValueAnimator
 import android.view.animation.LinearInterpolator
 import android.graphics.Typeface
@@ -29,7 +33,6 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.widget.*
 import org.json.JSONArray
@@ -59,6 +62,7 @@ class MainActivity : Activity() {
         buildUi()
         addBubble("Halo! Aku CALAN AI. Ada yang bisa kubantu hari ini?", false)
         restoreChat()
+        setupVoice()
         if (prefs.getString("api_key", "").isNullOrBlank()) {
             status.text = "Atur Groq API Key melalui menu ⋮"
         } else status.text = "Siap membantu"
@@ -177,10 +181,12 @@ class MainActivity : Activity() {
                 saveCurrent()
                 addBubble(reply, false)
                 attachRetry(true)
+                if (speakNext) { speakNext = false; speak(reply) }
                 status.text = "Siap membantu"
             } catch (e: GeminiClient.GeminiException) {
                 addBubble("Maaf, ${e.message ?: "terjadi kendala."}", false)
                 attachRetry(false)
+                speakNext = false
                 status.text = "Gagal menghubungi Groq"
             } finally {
                 if (currentJob === coroutineContext[Job]) {
@@ -328,6 +334,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Jawaban disalin", Toast.LENGTH_SHORT).show()
                 })
             }
+            actions.addView(actionText("🔊 Dengar") { speak(raw) })
             row.addView(actions)
             lastAiRow = row
             lastActions = actions
@@ -358,6 +365,7 @@ class MainActivity : Activity() {
         cancelRunning()
         addBubble("⏹ Jawaban dihentikan.", false)
         attachRetry(false)
+        speakNext = false
         status.text = "Dihentikan"
     }
 
@@ -482,6 +490,99 @@ class MainActivity : Activity() {
         saveCurrent()
         renderChat()
         status.text = "Chat dibuka dari riwayat"
+    }
+
+    private val voiceReq = 7001
+    private var speakNext = false
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    private fun setupVoice() {
+        val bar = input.parent as? LinearLayout ?: return
+        if (bar.orientation != LinearLayout.HORIZONTAL) return
+        val mic = TextView(this).apply {
+            text = "🎤"
+            textSize = 20f
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(panel)
+            }
+            setOnClickListener { startVoice() }
+        }
+        val size = dp(48)
+        val lp = LinearLayout.LayoutParams(size, size).apply {
+            marginStart = dp(6)
+            marginEnd = dp(6)
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        bar.addView(mic, bar.indexOfChild(input) + 1, lp)
+    }
+
+    private fun startVoice() {
+        if (busy) return
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Silakan bicara…")
+        }
+        try {
+            startActivityForResult(i, voiceReq)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "Pengenal suara tidak tersedia di HP ini", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == voiceReq && resultCode == RESULT_OK) {
+            val text = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return
+            input.setText(text)
+            input.setSelection(text.length)
+            speakNext = true
+            sendMessage()
+        }
+    }
+
+    private fun ensureTts(then: () -> Unit) {
+        if (tts != null) {
+            if (ttsReady) then()
+            return
+        }
+        tts = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                val r = tts?.setLanguage(Locale("id", "ID"))
+                if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    Toast.makeText(this, "Suara Bahasa Indonesia belum terpasang di HP", Toast.LENGTH_LONG).show()
+                }
+                then()
+            } else {
+                Toast.makeText(this, "Fitur suara tidak tersedia", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun speak(raw: String) {
+        ensureTts {
+            val t = tts ?: return@ensureTts
+            if (t.isSpeaking) { t.stop(); return@ensureTts }
+            val clean = raw
+                .replace(Regex("\\[(.*?)\\]\\(.*?\\)"), "$1")
+                .replace(Regex("[*#`>_~|]"), "")
+            val parts = clean.split(Regex("\n+")).map { it.trim() }.filter { it.isNotEmpty() }
+            parts.forEachIndexed { i, p ->
+                t.speak(p.take(3900),
+                    if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
+                    null, "calan$i")
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
     }
 
     private fun rounded(color: Int, radius: Int): GradientDrawable =
