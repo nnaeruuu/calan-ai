@@ -123,11 +123,12 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
         val items = arrayOf("Atur Groq API Key", "Chat baru", "Tentang CALAN AI")
-        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items + "Riwayat chat") { _, which ->
+        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items + arrayOf("Riwayat chat", "Persona")) { _, which ->
             when (which) {
                 0 -> apiKeyDialog()
                 1 -> newChat()
                 3 -> showHistory()
+                4 -> personaDialog()
                 2 -> AlertDialog.Builder(this).setMessage("CALAN AI 1.0\nAsisten AI menggunakan Groq API.").setPositiveButton("OK", null).show()
             }
         }.show()
@@ -173,7 +174,7 @@ class MainActivity : Activity() {
         }
         currentJob = scope.launch {
             try {
-                val reply = GeminiClient(key).send(past, prompt)
+                val reply = GeminiClient(key).apply { systemInstruction += this@MainActivity.personaSuffix() }.send(past, prompt)
                 history.put(JSONObject().put("role", "user")
                     .put("parts", JSONArray().put(JSONObject().put("text", prompt))))
                 history.put(JSONObject().put("role", "model")
