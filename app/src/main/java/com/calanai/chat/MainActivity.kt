@@ -123,7 +123,7 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
         val items = arrayOf("Atur Groq API Key", "Chat baru", "Tentang CALAN AI")
-        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items + arrayOf("Riwayat chat", "Persona", "Model", "Template")) { _, which ->
+        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items + arrayOf("Riwayat chat", "Persona", "Model", "Template", "Bagikan chat")) { _, which ->
             when (which) {
                 0 -> apiKeyDialog()
                 1 -> newChat()
@@ -131,6 +131,7 @@ class MainActivity : Activity() {
                 4 -> personaDialog()
                 5 -> modelDialog()
                 6 -> templateDialog { t -> input.setText(t); input.setSelection(t.length); input.requestFocus() }
+                7 -> shareChat()
                 2 -> AlertDialog.Builder(this).setMessage("CALAN AI 1.0\nAsisten AI menggunakan Groq API.").setPositiveButton("OK", null).show()
             }
         }.show()
@@ -539,6 +540,23 @@ class MainActivity : Activity() {
                     .setNegativeButton("Tutup", null).show()
             }
             .setNegativeButton("Batal", null).show()
+    }
+
+    private fun shareChat() {
+        if (history.length() == 0) {
+            Toast.makeText(this, "Belum ada chat untuk dibagikan", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val sb = StringBuilder()
+        for (i in 0 until history.length()) {
+            val o = history.getJSONObject(i)
+            val who = if (o.getString("role") == "user") "Saya" else "CALAN AI"
+            sb.append(who).append(":\n").append(partText(o).trim()).append("\n\n")
+        }
+        val share = android.content.Intent(android.content.Intent.ACTION_SEND)
+        share.type = "text/plain"
+        share.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString().trim())
+        startActivity(android.content.Intent.createChooser(share, "Bagikan chat"))
     }
 
     private fun openArchived(index: Int) {
