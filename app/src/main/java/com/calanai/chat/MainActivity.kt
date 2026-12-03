@@ -492,6 +492,7 @@ class MainActivity : Activity() {
                     }
                     .setNegativeButton("Batal", null).show()
             }
+            .setPositiveButton("Cari") { _, _ -> searchHistory() }
             .setNegativeButton("Tutup", null)
             .show()
         dlg.listView.setOnItemLongClickListener { _, _, pos, _ ->
@@ -508,6 +509,35 @@ class MainActivity : Activity() {
                 .setNegativeButton("Batal", null).show()
             true
         }
+    }
+
+    private fun searchHistory() {
+        val q = android.widget.EditText(this).apply { hint = "Kata kunci" }
+        AlertDialog.Builder(this).setTitle("Cari riwayat").setView(q)
+            .setPositiveButton("Cari") { _, _ ->
+                val key = q.text.toString().trim().lowercase()
+                if (key.isEmpty()) return@setPositiveButton
+                val arr = loadArchive()
+                val hits = ArrayList<Int>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    if (o.optString("title").lowercase().contains(key) ||
+                        o.optString("data").lowercase().contains(key)) hits.add(i)
+                }
+                if (hits.isEmpty()) {
+                    Toast.makeText(this, "Tidak ada hasil", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale("id"))
+                val names = Array(hits.size) { k ->
+                    val o = arr.getJSONObject(hits[k])
+                    o.optString("title") + "\n" + fmt.format(Date(o.optLong("time")))
+                }
+                AlertDialog.Builder(this).setTitle("Hasil: " + hits.size)
+                    .setItems(names) { _, k -> openArchived(hits[k]) }
+                    .setNegativeButton("Tutup", null).show()
+            }
+            .setNegativeButton("Batal", null).show()
     }
 
     private fun openArchived(index: Int) {
