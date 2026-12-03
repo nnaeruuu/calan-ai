@@ -30,7 +30,7 @@ class DoodleView(context: Context) : View(context) {
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
-        c.drawColor(Color.rgb(255, 250, 238))
+        c.drawColor(if ((resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES) Color.rgb(24, 20, 12) else Color.rgb(255, 250, 238))
         val rnd = Random(7)
         val step = 90f * d
         var y = step / 2

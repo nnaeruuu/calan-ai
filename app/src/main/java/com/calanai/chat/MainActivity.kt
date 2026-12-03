@@ -42,10 +42,11 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(255, 250, 238)
-    private val panel = Color.rgb(255, 255, 255)
-    private val accent = Color.rgb(191, 146, 48)
-    private val white = Color.rgb(74, 55, 30)
+    private val dark by lazy { (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES }
+    private val bg by lazy { if (dark) Color.rgb(24, 20, 12) else Color.rgb(255, 250, 238) }
+    private val panel by lazy { if (dark) Color.rgb(40, 34, 22) else Color.rgb(255, 255, 255) }
+    private val accent by lazy { if (dark) Color.rgb(212, 175, 55) else Color.rgb(191, 146, 48) }
+    private val white by lazy { if (dark) Color.rgb(245, 235, 210) else Color.rgb(74, 55, 30) }
     private lateinit var messages: LinearLayout
     private lateinit var input: EditText
     private lateinit var send: Button
@@ -82,7 +83,7 @@ class MainActivity : Activity() {
         brand.addView(TextView(this).apply {
             text = "CALAN AI"; textSize = 23f; typeface = Typeface.DEFAULT_BOLD; setTextColor(white)
         })
-        status = TextView(this).apply { text = "Asisten AI pribadi"; textSize = 12f; setTextColor(Color.rgb(176, 80, 130)) }
+        status = TextView(this).apply { text = "Asisten AI pribadi"; textSize = 12f; setTextColor(if (dark) Color.rgb(214, 160, 190) else Color.rgb(176, 80, 130)) }
         brand.addView(status)
         header.addView(brand)
         val menu = Button(this).apply {
@@ -91,7 +92,7 @@ class MainActivity : Activity() {
         }
         header.addView(menu, LinearLayout.LayoutParams(dp(48), dp(44)))
         root.addView(header)
-        val divider = View(this).apply { setBackgroundColor(Color.rgb(255, 170, 208)) }
+        val divider = View(this).apply { setBackgroundColor(if (dark) Color.rgb(70, 58, 36) else Color.rgb(255, 170, 208)) }
         root.addView(divider, LinearLayout.LayoutParams(-1, dp(1)))
         messages = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply {
