@@ -335,6 +335,16 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Jawaban disalin", Toast.LENGTH_SHORT).show()
                 })
             }
+            if (raw.contains("```")) {
+                actions.addView(actionText("📄 Salin kode") {
+                    val blocks = Regex("```[^\\n]*\\n(.*?)```", RegexOption.DOT_MATCHES_ALL)
+                        .findAll(raw).map { it.groupValues[1].trimEnd() }.toList()
+                    val code = if (blocks.isEmpty()) raw else blocks.joinToString("\n\n")
+                    (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager)
+                        .setPrimaryClip(ClipData.newPlainText("Kode", code))
+                    Toast.makeText(this@MainActivity, "Kode disalin", Toast.LENGTH_SHORT).show()
+                })
+            }
             actions.addView(actionText("🔊 Dengar") { speak(raw) })
             row.addView(actions)
             lastAiRow = row
