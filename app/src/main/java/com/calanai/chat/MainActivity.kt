@@ -123,13 +123,14 @@ class MainActivity : Activity() {
 
     private fun showMenu() {
         val items = arrayOf("Atur Groq API Key", "Chat baru", "Tentang CALAN AI")
-        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items + arrayOf("Riwayat chat", "Persona", "Model")) { _, which ->
+        AlertDialog.Builder(this).setTitle("CALAN AI").setItems(items + arrayOf("Riwayat chat", "Persona", "Model", "Template")) { _, which ->
             when (which) {
                 0 -> apiKeyDialog()
                 1 -> newChat()
                 3 -> showHistory()
                 4 -> personaDialog()
                 5 -> modelDialog()
+                6 -> templateDialog { t -> input.setText(t); input.setSelection(t.length); input.requestFocus() }
                 2 -> AlertDialog.Builder(this).setMessage("CALAN AI 1.0\nAsisten AI menggunakan Groq API.").setPositiveButton("OK", null).show()
             }
         }.show()
