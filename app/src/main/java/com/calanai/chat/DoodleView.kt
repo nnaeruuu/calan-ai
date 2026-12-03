@@ -20,17 +20,17 @@ class DoodleView(context: Context) : View(context) {
         strokeWidth = 2f * d
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
-        color = Color.argb(70, 255, 105, 180)
+        color = Color.argb(70, 212, 175, 55)
     }
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.argb(35, 255, 105, 180)
+        color = Color.argb(35, 212, 175, 55)
     }
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
-        c.drawColor(Color.rgb(255, 240, 246))
+        c.drawColor(Color.rgb(255, 250, 238))
         val rnd = Random(7)
         val step = 90f * d
         var y = step / 2

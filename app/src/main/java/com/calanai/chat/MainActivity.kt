@@ -42,10 +42,10 @@ import java.net.URL
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(255, 228, 240)
+    private val bg = Color.rgb(255, 250, 238)
     private val panel = Color.rgb(255, 255, 255)
-    private val accent = Color.rgb(255, 105, 180)
-    private val white = Color.rgb(90, 30, 70)
+    private val accent = Color.rgb(191, 146, 48)
+    private val white = Color.rgb(74, 55, 30)
     private lateinit var messages: LinearLayout
     private lateinit var input: EditText
     private lateinit var send: Button
