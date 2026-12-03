@@ -258,6 +258,8 @@ class MainActivity : Activity() {
         (messages.parent as? ScrollView)?.let { sv -> sv.post { sv.fullScroll(View.FOCUS_DOWN) } }
     }
 
+    private fun iconAction(res: Int, onClick: () -> Unit) = android.widget.ImageView(this).apply { setImageResource(res); setColorFilter(white); setPadding(dp(6), dp(6), dp(6), dp(6)); layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)); setOnClickListener { onClick() } }
+
     private fun actionText(label: String, onClick: () -> Unit) = TextView(this).apply {
         text = label
         textSize = 12f
@@ -351,7 +353,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Kode disalin", Toast.LENGTH_SHORT).show()
                 })
             }
-            actions.addView(actionText("🔊 Dengar") { speak(raw) })
+            actions.addView(iconAction(R.drawable.ic_speaker) { speak(raw) })
             row.addView(actions)
             lastAiRow = row
             lastActions = actions
@@ -583,10 +585,8 @@ class MainActivity : Activity() {
     private fun setupVoice() {
         val bar = input.parent as? LinearLayout ?: return
         if (bar.orientation != LinearLayout.HORIZONTAL) return
-        val mic = TextView(this).apply {
-            text = "🎤"
-            textSize = 20f
-            gravity = Gravity.CENTER
+        val mic = android.widget.ImageView(this).apply {
+        setImageResource(R.drawable.ic_mic); setColorFilter(white); setPadding(dp(12), dp(12), dp(12), dp(12))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(panel)
