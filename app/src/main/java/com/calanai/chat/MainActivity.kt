@@ -214,6 +214,8 @@ class MainActivity : Activity() {
                         .codeBlockTextColor(0xFFE6E6F0.toInt())
                         .codeBackgroundColor(0xFF0B0E17.toInt())
                         .codeBlockBackgroundColor(0xFF0B0E17.toInt())
+                        .codeTypeface(android.graphics.Typeface.MONOSPACE)
+                        .codeBlockTypeface(android.graphics.Typeface.MONOSPACE)
                         .headingBreakHeight(0)
                         .linkColor(accent)
                         .blockQuoteColor(accent)
