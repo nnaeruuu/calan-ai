@@ -468,14 +468,33 @@ class MainActivity : Activity() {
             val o = arr.getJSONObject(i)
             o.optString("title") + "\n" + fmt.format(Date(o.optLong("time")))
         }
-        AlertDialog.Builder(this).setTitle("Riwayat chat")
+        val dlg = AlertDialog.Builder(this).setTitle("Riwayat chat")
             .setItems(titles) { _, i -> openArchived(i) }
             .setNeutralButton("Hapus semua") { _, _ ->
-                prefs.edit().remove("chat_archive").apply()
-                Toast.makeText(this, "Riwayat dihapus", Toast.LENGTH_SHORT).show()
+                AlertDialog.Builder(this).setTitle("Hapus semua riwayat?")
+                    .setMessage("Semua riwayat chat akan dihapus dan tidak bisa dikembalikan.")
+                    .setPositiveButton("Hapus") { _, _ ->
+                        prefs.edit().remove("chat_archive").apply()
+                        Toast.makeText(this, "Riwayat dihapus", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("Batal", null).show()
             }
             .setNegativeButton("Tutup", null)
             .show()
+        dlg.listView.setOnItemLongClickListener { _, _, pos, _ ->
+            AlertDialog.Builder(this).setTitle("Hapus chat ini?")
+                .setPositiveButton("Hapus") { _, _ ->
+                    val cur = loadArchive()
+                    val rest = JSONArray()
+                    for (k in 0 until cur.length()) if (k != pos) rest.put(cur.get(k))
+                    prefs.edit().putString("chat_archive", rest.toString()).apply()
+                    dlg.dismiss()
+                    if (rest.length() > 0) showHistory()
+                    else Toast.makeText(this, "Riwayat kosong", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Batal", null).show()
+            true
+        }
     }
 
     private fun openArchived(index: Int) {
